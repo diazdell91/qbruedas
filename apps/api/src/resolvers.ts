@@ -11,6 +11,7 @@ function ensureAdmin(context: any) {
 
 import { redis, getReservedQuantity, KEY_PREFIX } from './lib/redis';
 import { v4 as uuidv4 } from 'uuid';
+import { authResolvers } from './resolvers/auth';
 
 export const resolvers = {
     Query: {
