@@ -14,6 +14,7 @@ import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/
  * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
  */
 type Documents = {
+    "\n  query Me {\n    me {\n      id\n      email\n      phone\n      fullName\n      avatarUrl\n      emailVerifiedAt\n      phoneVerifiedAt\n      identities {\n        id\n        provider\n        email\n        phone\n        verifiedAt\n      }\n    }\n  }\n": typeof types.MeDocument,
     "\n  query GetMyCart {\n    myCart {\n      id\n      items {\n        id\n        title\n        sku\n        unitPrice\n        totalPrice\n        qty\n        variant {\n          id\n          product {\n             images { url }\n          }\n        }\n      }\n      totals {\n        subtotal\n        itemsCount\n      }\n    }\n  }\n": typeof types.GetMyCartDocument,
     "\n  mutation UpdateCartItem($cartItemId: ID!, $qty: Int!) {\n    updateCartItem(cartItemId: $cartItemId, qty: $qty) {\n      id\n      items { id qty totalPrice }\n      totals { subtotal itemsCount }\n    }\n  }\n": typeof types.UpdateCartItemDocument,
     "\n  mutation RemoveCartItem($cartItemId: ID!) {\n    removeCartItem(cartItemId: $cartItemId) {\n      id\n      items { id }\n      totals { subtotal }\n    }\n  }\n": typeof types.RemoveCartItemDocument,
@@ -38,6 +39,7 @@ type Documents = {
     "\n  query GetWarehouses {\n    warehouses {\n      id\n      name\n      code\n    }\n  }\n": typeof types.GetWarehousesDocument,
 };
 const documents: Documents = {
+    "\n  query Me {\n    me {\n      id\n      email\n      phone\n      fullName\n      avatarUrl\n      emailVerifiedAt\n      phoneVerifiedAt\n      identities {\n        id\n        provider\n        email\n        phone\n        verifiedAt\n      }\n    }\n  }\n": types.MeDocument,
     "\n  query GetMyCart {\n    myCart {\n      id\n      items {\n        id\n        title\n        sku\n        unitPrice\n        totalPrice\n        qty\n        variant {\n          id\n          product {\n             images { url }\n          }\n        }\n      }\n      totals {\n        subtotal\n        itemsCount\n      }\n    }\n  }\n": types.GetMyCartDocument,
     "\n  mutation UpdateCartItem($cartItemId: ID!, $qty: Int!) {\n    updateCartItem(cartItemId: $cartItemId, qty: $qty) {\n      id\n      items { id qty totalPrice }\n      totals { subtotal itemsCount }\n    }\n  }\n": types.UpdateCartItemDocument,
     "\n  mutation RemoveCartItem($cartItemId: ID!) {\n    removeCartItem(cartItemId: $cartItemId) {\n      id\n      items { id }\n      totals { subtotal }\n    }\n  }\n": types.RemoveCartItemDocument,
@@ -76,6 +78,10 @@ const documents: Documents = {
  */
 export function gql(source: string): unknown;
 
+/**
+ * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function gql(source: "\n  query Me {\n    me {\n      id\n      email\n      phone\n      fullName\n      avatarUrl\n      emailVerifiedAt\n      phoneVerifiedAt\n      identities {\n        id\n        provider\n        email\n        phone\n        verifiedAt\n      }\n    }\n  }\n"): (typeof documents)["\n  query Me {\n    me {\n      id\n      email\n      phone\n      fullName\n      avatarUrl\n      emailVerifiedAt\n      phoneVerifiedAt\n      identities {\n        id\n        provider\n        email\n        phone\n        verifiedAt\n      }\n    }\n  }\n"];
 /**
  * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

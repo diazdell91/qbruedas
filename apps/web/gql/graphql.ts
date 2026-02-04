@@ -37,6 +37,28 @@ export type AddressInput = {
   state?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type AuthIdentity = {
+  __typename?: 'AuthIdentity';
+  email?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  phone?: Maybe<Scalars['String']['output']>;
+  provider: AuthProvider;
+  verifiedAt?: Maybe<Scalars['String']['output']>;
+};
+
+export type AuthPayload = {
+  __typename?: 'AuthPayload';
+  accessToken: Scalars['String']['output'];
+  user: User;
+};
+
+export enum AuthProvider {
+  Apple = 'APPLE',
+  Google = 'GOOGLE',
+  OtpEmail = 'OTP_EMAIL',
+  OtpSms = 'OTP_SMS'
+}
+
 export type Beneficiary = {
   __typename?: 'Beneficiary';
   addresses: Array<Address>;
@@ -142,6 +164,12 @@ export enum Domain {
   Moto = 'MOTO'
 }
 
+export type GenericResponse = {
+  __typename?: 'GenericResponse';
+  message?: Maybe<Scalars['String']['output']>;
+  ok: Scalars['Boolean']['output'];
+};
+
 export type Health = {
   __typename?: 'Health';
   ok: Scalars['Boolean']['output'];
@@ -162,6 +190,12 @@ export type InventoryItem = {
   warehouse: Warehouse;
 };
 
+export type LinkOtpInput = {
+  channel: OtpChannel;
+  code: Scalars['String']['input'];
+  destination: Scalars['String']['input'];
+};
+
 export type Mutation = {
   __typename?: 'Mutation';
   addAddress: Address;
@@ -173,18 +207,31 @@ export type Mutation = {
   adminUpsertBrand: Brand;
   adminUpsertCategory: Category;
   adminUpsertProduct: Product;
+  authWithApple: AuthPayload;
+  authWithGoogle: AuthPayload;
   cancelCheckout: Scalars['Boolean']['output'];
   clearCart: Scalars['Boolean']['output'];
   createOrderFromCheckout: Order;
   createStripePaymentIntent: PaymentIntentResponse;
+  linkProviderApple: GenericResponse;
+  linkProviderGoogle: GenericResponse;
+  linkProviderOtp: GenericResponse;
+  logout: GenericResponse;
+  refreshTokens: AuthPayload;
   removeCartItem: Cart;
+  requestOtp: GenericResponse;
+  requestPasswordReset: GenericResponse;
   reserveForCheckout: CheckoutSession;
   reserveInventory: ReservationResult;
+  resetPassword: GenericResponse;
   selectBeneficiary: CheckoutSession;
   setBeneficiary: Beneficiary;
   setFulfillment: CheckoutSession;
+  setPassword: GenericResponse;
   startCheckout: CheckoutSession;
+  unlinkProvider: GenericResponse;
   updateCartItem: Cart;
+  verifyOtp: AuthPayload;
 };
 
 
@@ -242,8 +289,33 @@ export type MutationAdminUpsertProductArgs = {
 };
 
 
+export type MutationAuthWithAppleArgs = {
+  idToken: Scalars['String']['input'];
+};
+
+
+export type MutationAuthWithGoogleArgs = {
+  idToken: Scalars['String']['input'];
+};
+
+
 export type MutationCreateStripePaymentIntentArgs = {
   orderId: Scalars['ID']['input'];
+};
+
+
+export type MutationLinkProviderAppleArgs = {
+  idToken: Scalars['String']['input'];
+};
+
+
+export type MutationLinkProviderGoogleArgs = {
+  idToken: Scalars['String']['input'];
+};
+
+
+export type MutationLinkProviderOtpArgs = {
+  input: LinkOtpInput;
 };
 
 
@@ -252,8 +324,23 @@ export type MutationRemoveCartItemArgs = {
 };
 
 
+export type MutationRequestOtpArgs = {
+  input: RequestOtpInput;
+};
+
+
+export type MutationRequestPasswordResetArgs = {
+  email: Scalars['String']['input'];
+};
+
+
 export type MutationReserveInventoryArgs = {
   input: ReservationInput;
+};
+
+
+export type MutationResetPasswordArgs = {
+  input: ResetPasswordInput;
 };
 
 
@@ -274,9 +361,24 @@ export type MutationSetFulfillmentArgs = {
 };
 
 
+export type MutationSetPasswordArgs = {
+  newPassword: Scalars['String']['input'];
+};
+
+
+export type MutationUnlinkProviderArgs = {
+  provider: AuthProvider;
+};
+
+
 export type MutationUpdateCartItemArgs = {
   cartItemId: Scalars['ID']['input'];
   qty: Scalars['Int']['input'];
+};
+
+
+export type MutationVerifyOtpArgs = {
+  input: VerifyOtpInput;
 };
 
 export type Order = {
@@ -298,6 +400,18 @@ export type OrderItem = {
   totalPrice: Scalars['Int']['output'];
   unitPrice: Scalars['Int']['output'];
 };
+
+export enum OtpChannel {
+  Email = 'EMAIL',
+  Sms = 'SMS'
+}
+
+export enum OtpPurpose {
+  LinkProvider = 'LINK_PROVIDER',
+  Login = 'LOGIN',
+  Recover = 'RECOVER',
+  Verify = 'VERIFY'
+}
 
 export type PagingInput = {
   page?: InputMaybe<Scalars['Int']['input']>;
@@ -387,6 +501,10 @@ export type ProductVariant = {
   weightGrams?: Maybe<Scalars['Int']['output']>;
 };
 
+export type ProfileInput = {
+  fullName?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type Query = {
   __typename?: 'Query';
   brands: Array<Brand>;
@@ -394,6 +512,7 @@ export type Query = {
   checkoutSession?: Maybe<CheckoutSession>;
   health: Health;
   inventoryByVariant: Array<InventoryItem>;
+  me?: Maybe<User>;
   myCart?: Maybe<Cart>;
   order?: Maybe<Order>;
   productAvailability: ProductAvailability;
@@ -441,6 +560,12 @@ export type QueryVariantBySkuArgs = {
   sku: Scalars['String']['input'];
 };
 
+export type RequestOtpInput = {
+  channel: OtpChannel;
+  destination: Scalars['String']['input'];
+  purpose: OtpPurpose;
+};
+
 export type ReservationInput = {
   cartId: Scalars['String']['input'];
   items: Array<ReservationItemInput>;
@@ -459,6 +584,12 @@ export type ReservationResult = {
   success: Scalars['Boolean']['output'];
 };
 
+export type ResetPasswordInput = {
+  code: Scalars['String']['input'];
+  email: Scalars['String']['input'];
+  newPassword: Scalars['String']['input'];
+};
+
 export type SortInput = {
   dir?: InputMaybe<Scalars['String']['input']>;
   field?: InputMaybe<Scalars['String']['input']>;
@@ -475,11 +606,38 @@ export enum StockMovementType {
   TransferOut = 'TRANSFER_OUT'
 }
 
+export type User = {
+  __typename?: 'User';
+  avatarUrl?: Maybe<Scalars['String']['output']>;
+  createdAt: Scalars['String']['output'];
+  email?: Maybe<Scalars['String']['output']>;
+  emailVerifiedAt?: Maybe<Scalars['String']['output']>;
+  fullName?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  identities: Array<AuthIdentity>;
+  phone?: Maybe<Scalars['String']['output']>;
+  phoneVerifiedAt?: Maybe<Scalars['String']['output']>;
+  status: UserStatus;
+};
+
+export enum UserStatus {
+  Active = 'ACTIVE',
+  Blocked = 'BLOCKED'
+}
+
 export type VariantInput = {
   attributes?: InputMaybe<Scalars['JSON']['input']>;
   id?: InputMaybe<Scalars['ID']['input']>;
   priceCents: Scalars['Int']['input'];
   sku: Scalars['String']['input'];
+};
+
+export type VerifyOtpInput = {
+  channel: OtpChannel;
+  code: Scalars['String']['input'];
+  destination: Scalars['String']['input'];
+  profile?: InputMaybe<ProfileInput>;
+  purpose: OtpPurpose;
 };
 
 export type Warehouse = {
@@ -495,6 +653,11 @@ export type WarehouseAvailability = {
   warehouseId: Scalars['String']['output'];
   warehouseName: Scalars['String']['output'];
 };
+
+export type MeQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type MeQuery = { __typename?: 'Query', me?: { __typename?: 'User', id: string, email?: string | null, phone?: string | null, fullName?: string | null, avatarUrl?: string | null, emailVerifiedAt?: string | null, phoneVerifiedAt?: string | null, identities: Array<{ __typename?: 'AuthIdentity', id: string, provider: AuthProvider, email?: string | null, phone?: string | null, verifiedAt?: string | null }> } | null };
 
 export type GetMyCartQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -637,6 +800,7 @@ export type GetWarehousesQueryVariables = Exact<{ [key: string]: never; }>;
 export type GetWarehousesQuery = { __typename?: 'Query', warehouses: Array<{ __typename?: 'Warehouse', id: string, name: string, code: string }> };
 
 
+export const MeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"Me"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"me"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"email"}},{"kind":"Field","name":{"kind":"Name","value":"phone"}},{"kind":"Field","name":{"kind":"Name","value":"fullName"}},{"kind":"Field","name":{"kind":"Name","value":"avatarUrl"}},{"kind":"Field","name":{"kind":"Name","value":"emailVerifiedAt"}},{"kind":"Field","name":{"kind":"Name","value":"phoneVerifiedAt"}},{"kind":"Field","name":{"kind":"Name","value":"identities"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"provider"}},{"kind":"Field","name":{"kind":"Name","value":"email"}},{"kind":"Field","name":{"kind":"Name","value":"phone"}},{"kind":"Field","name":{"kind":"Name","value":"verifiedAt"}}]}}]}}]}}]} as unknown as DocumentNode<MeQuery, MeQueryVariables>;
 export const GetMyCartDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetMyCart"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"myCart"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"items"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"title"}},{"kind":"Field","name":{"kind":"Name","value":"sku"}},{"kind":"Field","name":{"kind":"Name","value":"unitPrice"}},{"kind":"Field","name":{"kind":"Name","value":"totalPrice"}},{"kind":"Field","name":{"kind":"Name","value":"qty"}},{"kind":"Field","name":{"kind":"Name","value":"variant"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"product"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"images"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"url"}}]}}]}}]}}]}},{"kind":"Field","name":{"kind":"Name","value":"totals"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"subtotal"}},{"kind":"Field","name":{"kind":"Name","value":"itemsCount"}}]}}]}}]}}]} as unknown as DocumentNode<GetMyCartQuery, GetMyCartQueryVariables>;
 export const UpdateCartItemDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"UpdateCartItem"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"cartItemId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"qty"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"updateCartItem"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"cartItemId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"cartItemId"}}},{"kind":"Argument","name":{"kind":"Name","value":"qty"},"value":{"kind":"Variable","name":{"kind":"Name","value":"qty"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"items"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"qty"}},{"kind":"Field","name":{"kind":"Name","value":"totalPrice"}}]}},{"kind":"Field","name":{"kind":"Name","value":"totals"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"subtotal"}},{"kind":"Field","name":{"kind":"Name","value":"itemsCount"}}]}}]}}]}}]} as unknown as DocumentNode<UpdateCartItemMutation, UpdateCartItemMutationVariables>;
 export const RemoveCartItemDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"RemoveCartItem"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"cartItemId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"removeCartItem"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"cartItemId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"cartItemId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"items"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}},{"kind":"Field","name":{"kind":"Name","value":"totals"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"subtotal"}}]}}]}}]}}]} as unknown as DocumentNode<RemoveCartItemMutation, RemoveCartItemMutationVariables>;

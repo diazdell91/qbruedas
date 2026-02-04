@@ -1,12 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { ShoppingBag, Search, User } from "lucide-react";
+import { ShoppingBag, Search, User, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/lib/auth-context";
+import { LoginModal } from "@/components/auth/LoginModal";
+import { useState } from "react";
 
 export function StoreShell({ children }: { children: React.ReactNode }) {
+    const { user, isAuthenticated, logout } = useAuth();
+    const [showLoginModal, setShowLoginModal] = useState(false);
+
     return (
         <div className="min-h-screen flex flex-col bg-background font-sans">
 
@@ -43,9 +49,24 @@ export function StoreShell({ children }: { children: React.ReactNode }) {
 
                     {/* Actions */}
                     <div className="flex items-center gap-2">
-                        <Button variant="ghost" size="icon" className="hidden sm:flex">
-                            <User className="w-5 h-5" />
-                        </Button>
+                        {isAuthenticated ? (
+                            <>
+                                <Link href="/account">
+                                    <Button variant="ghost" size="sm" className="hidden sm:flex">
+                                        <User className="w-4 h-4 mr-2" />
+                                        {user?.fullName || user?.email?.split('@')[0] || 'Account'}
+                                    </Button>
+                                </Link>
+                                <Button variant="ghost" size="icon" onClick={logout} title="Logout">
+                                    <LogOut className="w-5 h-5" />
+                                </Button>
+                            </>
+                        ) : (
+                            <Button variant="ghost" size="sm" onClick={() => setShowLoginModal(true)} className="hidden sm:flex">
+                                <User className="w-4 h-4 mr-2" />
+                                Sign In
+                            </Button>
+                        )}
 
                         <Link href="/cart">
                             <Button variant="ghost" size="icon" className="relative group">
@@ -105,6 +126,8 @@ export function StoreShell({ children }: { children: React.ReactNode }) {
                     © 2026 QBRuedas Inc. All rights reserved.
                 </div>
             </footer>
+
+            <LoginModal open={showLoginModal} onClose={() => setShowLoginModal(false)} />
         </div>
     );
 }
