@@ -350,4 +350,122 @@ export const typeDefs = gql`
     clientSecret: String!
     providerRef: String!
   }
+
+  # ============================================
+  # AUTH & IDENTITY (Sprint 6)
+  # ============================================
+
+  enum UserStatus {
+    ACTIVE
+    BLOCKED
+  }
+
+  enum AuthProvider {
+    OTP_SMS
+    OTP_EMAIL
+    GOOGLE
+    APPLE
+  }
+
+  enum OtpChannel {
+    SMS
+    EMAIL
+  }
+
+  enum OtpPurpose {
+    LOGIN
+    VERIFY
+    RECOVER
+    LINK_PROVIDER
+  }
+
+  type User {
+    id: ID!
+    email: String
+    phone: String
+    fullName: String
+    avatarUrl: String
+    status: UserStatus!
+    emailVerifiedAt: String
+    phoneVerifiedAt: String
+    identities: [AuthIdentity!]!
+    createdAt: String!
+  }
+
+  type AuthIdentity {
+    id: ID!
+    provider: AuthProvider!
+    email: String
+    phone: String
+    verifiedAt: String
+  }
+
+  type AuthPayload {
+    accessToken: String!
+    user: User!
+  }
+
+  type GenericResponse {
+    ok: Boolean!
+    message: String
+  }
+
+  input RequestOtpInput {
+    channel: OtpChannel!
+    destination: String!
+    purpose: OtpPurpose!
+  }
+
+  input VerifyOtpInput {
+    channel: OtpChannel!
+    destination: String!
+    code: String!
+    purpose: OtpPurpose!
+    profile: ProfileInput
+  }
+
+  input ProfileInput {
+    fullName: String
+  }
+
+  input ResetPasswordInput {
+    email: String!
+    code: String!
+    newPassword: String!
+  }
+
+  input LinkOtpInput {
+    channel: OtpChannel!
+    destination: String!
+    code: String!
+  }
+
+  extend type Query {
+    me: User
+  }
+
+  extend type Mutation {
+    # OTP Authentication
+    requestOtp(input: RequestOtpInput!): GenericResponse!
+    verifyOtp(input: VerifyOtpInput!): AuthPayload!
+    
+    # OAuth
+    authWithGoogle(idToken: String!): AuthPayload!
+    authWithApple(idToken: String!): AuthPayload!
+    
+    # Password (optional)
+    setPassword(newPassword: String!): GenericResponse!
+    requestPasswordReset(email: String!): GenericResponse!
+    resetPassword(input: ResetPasswordInput!): GenericResponse!
+    
+    # Provider Linking
+    linkProviderGoogle(idToken: String!): GenericResponse!
+    linkProviderApple(idToken: String!): GenericResponse!
+    linkProviderOtp(input: LinkOtpInput!): GenericResponse!
+    unlinkProvider(provider: AuthProvider!): GenericResponse!
+    
+    # Session Management
+    logout: GenericResponse!
+    refreshTokens: AuthPayload!
+  }
 `;

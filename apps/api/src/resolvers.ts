@@ -14,6 +14,7 @@ import { v4 as uuidv4 } from 'uuid';
 
 export const resolvers = {
     Query: {
+        ...authResolvers.Query,
         health: () => ({ ok: true, version: '1.0.0' }),
         warehouses: () => prisma.warehouse.findMany(),
 
@@ -170,6 +171,7 @@ export const resolvers = {
     },
 
     Mutation: {
+        ...authResolvers.Mutation,
         adminUpsertCategory: async (_: any, { input }: any, context: any) => {
             ensureAdmin(context);
             const { id, ...data } = input;

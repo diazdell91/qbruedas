@@ -51,7 +51,26 @@ async function main() {
         guestSessionId = cookies['guest-session-id'];
       }
 
-      return { token, guestSessionId };
+      // Extract userId from Authorization header (Bearer token)
+      let userId: string | null = null;
+      const authHeader = req.headers.authorization;
+      if (authHeader && authHeader.startsWith('Bearer ')) {
+        const accessToken = authHeader.substring(7);
+        try {
+          const { verifyAccessToken } = await import('./lib/jwt');
+          const payload = verifyAccessToken(accessToken);
+          if (payload) {
+            userId = payload.userId;
+          }
+        } catch (error) {
+          // Invalid token, ignore
+        }
+      }
+
+      // Get IP address
+      const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0] || req.socket.remoteAddress || 'unknown';
+
+      return { token, guestSessionId, userId, ip };
     },
   }));
 
