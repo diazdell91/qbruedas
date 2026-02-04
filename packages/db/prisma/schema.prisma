@@ -1,0 +1,524 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+
+model Warehouse {
+  id   String @id @default(uuid())
+  name String
+  code String @unique
+  inventoryItems InventoryItem[]
+  stockMovements StockMovement[]
+  checkouts      CheckoutSession[]
+}
+
+enum Domain {
+  AUTO
+  MOTO
+  BIKE
+}
+
+enum ProductStatus {
+  DRAFT
+  ACTIVE
+}
+
+enum Condition {
+  NEW
+  USED
+  REFURB
+}
+
+enum Currency {
+  USD
+}
+
+enum VariantStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model Category {
+  id        String   @id @default(uuid())
+  name      String
+  slug      String
+  domain    Domain
+  parentId  String?
+  parent    Category? @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children  Category[] @relation("CategoryHierarchy")
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  products  Product[]
+
+  @@unique([domain, slug])
+}
+
+model Brand {
+  id       String    @id @default(uuid())
+  name     String
+  slug     String    @unique
+  isActive Boolean   @default(true)
+  products Product[]
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  title       String
+  slug        String   @unique
+  description String
+  status      ProductStatus @default(DRAFT)
+  condition   Condition     @default(NEW)
+  
+  brandId     String
+  brand       Brand    @relation(fields: [brandId], references: [id])
+
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id])
+
+  variants    ProductVariant[]
+  images      ProductImage[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ProductVariant {
+  id          String   @id @default(uuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id])
+  
+  sku         String   @unique
+  barcode     String?
+  priceCents  Int
+  currency    Currency @default(USD)
+  
+  weightGrams Int?
+  lengthMm    Int?
+  widthMm     Int?
+  heightMm    Int?
+  
+  attributes  Json?    // JSONB
+  status      VariantStatus @default(ACTIVE)
+  inventoryItems InventoryItem[]
+  stockMovements StockMovement[]
+  cartItems      CartItem[]
+  orderItems     OrderItem[]
+}
+
+model ProductImage {
+  id        String   @id @default(uuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  url       String
+  sortOrder Int      @default(0)
+}
+
+enum StockMovementType {
+  IN
+  OUT
+  ADJUST
+  TRANSFER_IN
+  TRANSFER_OUT
+  RESERVE
+  RELEASE
+  COMMIT
+}
+
+enum ReferenceType {
+  MANUAL
+  SEED
+  ORDER
+  RESERVATION
+  TRANSFER
+}
+
+enum ReservationStatus {
+  ACTIVE
+  RELEASED
+  COMMITTED
+  EXPIRED
+}
+
+model InventoryItem {
+  id          String   @id @default(uuid())
+  warehouseId String
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id])
+  variantId   String
+  variant     ProductVariant @relation(fields: [variantId], references: [id])
+  
+  qtyOnHand   Int      @default(0)
+  qtyReserved Int      @default(0) // Persistent reservations (optional vs Redis)
+  reorderPoint Int     @default(0)
+  
+  updatedAt   DateTime @updatedAt
+
+  @@unique([warehouseId, variantId])
+  @@index([warehouseId])
+  @@index([variantId])
+}
+
+model StockMovement {
+  id            String            @id @default(uuid())
+  warehouseId   String
+  warehouse     Warehouse         @relation(fields: [warehouseId], references: [id])
+  variantId     String
+  variant       ProductVariant    @relation(fields: [variantId], references: [id])
+  
+  type          StockMovementType
+  qty           Int               // Always positive
+  
+  referenceType ReferenceType
+  referenceId   String?
+  note          String?
+  
+  createdAt     DateTime          @default(now())
+}
+
+model InventoryReservation {
+  id          String            @id @default(uuid())
+  cartId      String?
+  warehouseId String
+  variantId   String
+  qty         Int
+  status      ReservationStatus @default(ACTIVE)
+  expiresAt   DateTime
+  createdAt   DateTime          @default(now())
+  
+  @@index([cartId])
+  @@index([expiresAt])
+  @@index([warehouseId, variantId])
+}
+
+enum CartStatus {
+  ACTIVE
+  ABANDONED
+  CONVERTED
+}
+
+enum CheckoutStep {
+  BENEFICIARY
+  FULFILLMENT
+  REVIEW
+  PAYMENT
+}
+
+enum DeliveryMethod {
+  PICKUP
+  DELIVERY
+}
+
+model Cart {
+  id              String   @id @default(uuid())
+  userId          String?  // Optional for now, linkable later
+  guestSessionId  String   @unique
+  currency        Currency @default(USD)
+  status          CartStatus @default(ACTIVE)
+  
+  items           CartItem[]
+  checkoutSession CheckoutSession?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@index([guestSessionId])
+}
+
+model CartItem {
+  id                  String   @id @default(uuid())
+  cartId              String
+  cart                Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  
+  variantId           String
+  variant             ProductVariant @relation(fields: [variantId], references: [id])
+  
+  qty                 Int
+  unitPriceCentsSnapshot Int
+  titleSnapshot       String
+  skuSnapshot         String
+  
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@unique([cartId, variantId])
+}
+
+model Beneficiary {
+  id        String   @id @default(uuid())
+  userId    String?  // Optional if guest
+  fullName  String
+  phone     String?
+  phoneAlt  String?
+  notes     String?
+  isDefault Boolean  @default(false)
+  
+  addresses Address[]
+  checkouts CheckoutSession[] // Inverse relation
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Address {
+  id            String      @id @default(uuid())
+  beneficiaryId String
+  beneficiary   Beneficiary @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+  
+  country       String      @default("USA")
+  state         String?
+  city          String?
+  addressLine1  String?
+  addressLine2  String?
+  postalCode    String
+  
+  geoLat        Float?
+  geoLng        Float?
+  
+  checkouts     CheckoutSession[] // Inverse relation
+
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model CheckoutSession {
+  id                  String   @id @default(uuid())
+  cartId              String   @unique
+  cart                Cart     @relation(fields: [cartId], references: [id])
+  
+  step                CheckoutStep @default(BENEFICIARY)
+  deliveryMethod      DeliveryMethod?
+  
+  selectedWarehouseId String? // For Pickup
+  selectedWarehouse   Warehouse? @relation(fields: [selectedWarehouseId], references: [id])
+  
+  selectedBeneficiaryId String?
+  selectedBeneficiary   Beneficiary? @relation(fields: [selectedBeneficiaryId], references: [id])
+  
+  selectedAddressId     String?
+  selectedAddress       Address? @relation(fields: [selectedAddressId], references: [id])
+  
+  reservationId         String? // Link to Redis reservation logic (just ID)
+  shippingQuoteSnapshot Json?
+  
+  expiresAt             DateTime?
+  updatedAt             DateTime @updatedAt
+}
+
+model Order {
+  id              String   @id @default(uuid())
+  orderNumber     String   @unique
+  userId          String?
+  cartId          String?
+  
+  deliveryMethod  DeliveryMethod
+  warehouseId     String? 
+  beneficiaryId   String?
+  addressId       String?
+  
+  status          OrderStatus @default(PENDING_PAYMENT)
+  currency        Currency @default(USD)
+  
+  subtotalCents   Int
+  shippingCents   Int
+  taxCents        Int
+  totalCents      Int
+  
+  reservationId   String?  @unique
+  
+  items           OrderItem[]
+  payments        Payment[]
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model OrderItem {
+  id                      String   @id @default(uuid())
+  orderId                 String
+  order                   Order    @relation(fields: [orderId], references: [id])
+  
+  variantId               String
+  variant                 ProductVariant @relation(fields: [variantId], references: [id])
+  
+  qty                     Int
+  
+  unitPriceCentsSnapshot  Int
+  titleSnapshot           String
+  skuSnapshot             String
+  attributesSnapshot      Json?
+  
+  createdAt               DateTime @default(now())
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAYMENT_PROCESSING
+  PAID
+  PACKING
+  READY_FOR_PICKUP
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentProvider {
+  STRIPE
+  COD
+  TRANSFER
+}
+
+enum PaymentStatus {
+  INITIATED
+  REQUIRES_ACTION
+  AUTHORIZED
+  PAID
+  FAILED
+  REFUNDED
+}
+
+model Payment {
+  id              String          @id @default(uuid())
+  orderId         String
+  order           Order           @relation(fields: [orderId], references: [id])
+  
+  provider        PaymentProvider
+  status          PaymentStatus   @default(INITIATED)
+  
+  amountCents     Int
+  currency        Currency        @default(USD)
+  
+  providerRef     String?         @unique // Stripe PaymentIntent ID
+  idempotencyKey  String?         @unique
+  
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+}
+
+model WebhookEvent {
+  id          String   @id @default(uuid())
+  provider    String   // e.g. "STRIPE"
+  eventId     String   @unique
+  type        String
+  payload     Json?
+  
+  receivedAt  DateTime @default(now())
+  processedAt DateTime?
+}
+// ============================================
+// AUTH & IDENTITY MODELS (Sprint 6)
+// ============================================
+
+enum UserStatus {
+  ACTIVE
+  BLOCKED
+}
+
+enum AuthProvider {
+  OTP_SMS
+  OTP_EMAIL
+  GOOGLE
+  APPLE
+}
+
+enum OtpChannel {
+  SMS
+  EMAIL
+}
+
+enum OtpPurpose {
+  LOGIN
+  VERIFY
+  RECOVER
+  LINK_PROVIDER
+}
+
+enum OtpStatus {
+  SENT
+  VERIFIED
+  FAILED
+  EXPIRED
+}
+
+model User {
+  id               String    @id @default(uuid())
+  email            String?   @unique
+  phone            String?   @unique
+  fullName         String?
+  avatarUrl        String?
+  status           UserStatus @default(ACTIVE)
+  
+  emailVerifiedAt  DateTime?
+  phoneVerifiedAt  DateTime?
+  
+  identities       AuthIdentity[]
+  refreshTokens    RefreshToken[]
+  passwordCredential PasswordCredential?
+  
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  
+  @@index([email])
+  @@index([phone])
+}
+
+model AuthIdentity {
+  id              String       @id @default(uuid())
+  userId          String
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  provider        AuthProvider
+  providerUserId  String?
+  email           String?
+  phone           String?
+  
+  verifiedAt      DateTime?
+  createdAt       DateTime     @default(now())
+  
+  @@unique([provider, providerUserId])
+  @@index([userId])
+  @@index([email])
+  @@index([phone])
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  tokenHash  String    @unique
+  revokedAt  DateTime?
+  expiresAt  DateTime
+  
+  createdAt  DateTime  @default(now())
+  
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordCredential {
+  userId       String   @id @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  passwordHash String
+  updatedAt    DateTime @updatedAt
+}
+
+model OtpAuditLog {
+  id              String     @id @default(uuid())
+  channel         OtpChannel
+  destinationMask String
+  purpose         OtpPurpose
+  status          OtpStatus
+  ipHash          String?
+  
+  createdAt       DateTime   @default(now())
+  
+  @@index([createdAt])
+  @@index([destinationMask])
+}
