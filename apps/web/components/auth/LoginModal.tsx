@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from 'react';
-import { useMutation } from '@apollo/client';
-import { gql } from '@/gql';
+import { useMutation, gql } from '@apollo/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,16 +10,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/lib/auth-context';
 import { Mail, Phone, Loader2 } from 'lucide-react';
 
-const REQUEST_OTP = gql(`
+const REQUEST_OTP = gql`
   mutation RequestOtp($input: RequestOtpInput!) {
     requestOtp(input: $input) {
       ok
       message
     }
   }
-`);
+`;
 
-const VERIFY_OTP = gql(`
+const VERIFY_OTP = gql`
   mutation VerifyOtp($input: VerifyOtpInput!) {
     verifyOtp(input: $input) {
       accessToken
@@ -35,7 +34,7 @@ const VERIFY_OTP = gql(`
       }
     }
   }
-`);
+`;
 
 interface LoginModalProps {
     open: boolean;
@@ -51,8 +50,8 @@ export function LoginModal({ open, onClose }: LoginModalProps) {
 
     const { login } = useAuth();
 
-    const [requestOtp, { loading: requesting }] = useMutation(REQUEST_OTP as any);
-    const [verifyOtp, { loading: verifying }] = useMutation(VERIFY_OTP as any);
+    const [requestOtp, { loading: requesting }] = useMutation(REQUEST_OTP);
+    const [verifyOtp, { loading: verifying }] = useMutation(VERIFY_OTP);
 
     const handleRequestOtp = async () => {
         if (!destination) return;
@@ -228,6 +227,9 @@ export function LoginModal({ open, onClose }: LoginModalProps) {
                             />
                             <p className="text-sm text-muted-foreground text-center">
                                 Sent to {destination}
+                            </p>
+                            <p className="text-xs text-amber-600 text-center font-medium">
+                                💡 Check the API console for the OTP code (DEV mode)
                             </p>
                         </div>
 

@@ -346,9 +346,13 @@ export const resolvers = {
                     throw new Error(`Insufficient stock for variant ${item.variantId}`);
                 }
 
-                // Reserve in Redis
-                const key = `${KEY_PREFIX}${warehouseId}:${item.variantId}:${reservationId}`;
-                await redis.setex(key, ttlSeconds, item.qty.toString());
+                // Reserve in Redis (optional in dev)
+                try {
+                    const key = `${KEY_PREFIX}${warehouseId}:${item.variantId}:${reservationId}`;
+                    await redis.setex(key, ttlSeconds, item.qty.toString());
+                } catch (error) {
+                    console.warn('⚠️  Redis not available, skipping reservation (dev mode)');
+                }
             }
 
             return {

@@ -61,6 +61,13 @@ export async function requestOtp(
 
     await redis.setex(key, OTP_TTL, JSON.stringify(otpData));
 
+    // ✅ LOG SOLO EN DEV
+    if (process.env.NODE_ENV !== 'production') {
+        console.log(
+            `[OTP] ${purpose} ${channel} for ${destination}: ${code}`
+        );
+    }
+
     return code; // Return plain code to send
 }
 
