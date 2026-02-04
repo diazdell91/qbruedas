@@ -29,15 +29,26 @@ function makeClient() {
         credentials: "include", // Enable cookies for cross-origin requests
     });
 
-    // But wait, if we use header logic in API context:
-    // const guestSessionId = req.headers['x-guest-session-id'] || '';
-    // Cookies come as `req.headers.cookie`. We can parse that in API `index.ts` instead/also.
-    // Parsing cookie in API is better than header injection if HttpOnly.
-    // For Sprint 3, I'll update API to read cookie if header missing.
+    // Auth link to add Authorization header
+    const authLink = new ApolloLink((operation, forward) => {
+        // Get access token from localStorage
+        const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null;
+
+        // Add authorization header if token exists
+        if (token) {
+            operation.setContext({
+                headers: {
+                    authorization: `Bearer ${token}`,
+                }
+            });
+        }
+
+        return forward(operation);
+    });
 
     return new NextSSRApolloClient({
         cache: new NextSSRInMemoryCache(),
-        link: httpLink,
+        link: authLink.concat(httpLink),
     });
 }
 
